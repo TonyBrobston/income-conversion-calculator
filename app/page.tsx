@@ -16,6 +16,8 @@ export default function Home() {
   const [holidays, setHolidays] = useState(0);
   const [monthlyPremium, setMonthlyPremium] = useState(0);
   const [monthlyEmployerContribution, setMonthlyEmployerContribution] = useState(0);
+  const [monthlyBusinessInsurance, setMonthlyBusinessInsurance] = useState(0);
+  const [monthlyAiCost, setMonthlyAiCost] = useState(0);
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const handlePopoverOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -28,7 +30,8 @@ export default function Home() {
   const totalW2Value = annualBaseSalary + matchDollarAmount + annualBonus
   const employerFicaTax = annualBaseSalary * 0.0765;
   const annualInsuranceCost = (monthlyPremium + monthlyEmployerContribution) * 12;
-  const totalTargetRevenue = totalW2Value + employerFicaTax + annualInsuranceCost;
+  const annualBusinessExpenses = (monthlyBusinessInsurance + monthlyAiCost) * 12;
+  const totalTargetRevenue = totalW2Value + employerFicaTax + annualInsuranceCost + annualBusinessExpenses;
   const unpaidDays = vacationDays + holidays;
   const billableHours = 2080 - (unpaidDays * 8);
   const hourlyRate = totalTargetRevenue / billableHours;
@@ -55,6 +58,10 @@ export default function Home() {
             <Section title='Benefits & Perks'>
               <Field label='Monthly Premium' value={monthlyPremium} onChange={(event) => {setMonthlyPremium(parseInt(removeNonNumeric(event.target.value)))}} adornment='$' adornmentPosition='start' />
               <Field label='Monthly Employer Contribution' value={monthlyEmployerContribution} onChange={(event) => {setMonthlyEmployerContribution(parseInt(removeNonNumeric(event.target.value)))}} adornment='$' adornmentPosition='start' />
+            </Section>
+            <Section title='Business Expenses'>
+              <Field label='Monthly Business Insurance' value={monthlyBusinessInsurance} onChange={(event) => {setMonthlyBusinessInsurance(parseInt(removeNonNumeric(event.target.value)))}} adornment='$' adornmentPosition='start' />
+              <Field label='Monthly AI Cost' value={monthlyAiCost} onChange={(event) => {setMonthlyAiCost(parseInt(removeNonNumeric(event.target.value)))}} adornment='$' adornmentPosition='start' />
             </Section>
           </Box>
           <Section>
@@ -98,7 +105,7 @@ export default function Home() {
                 <Typography variant="h6" sx={{ fontWeight: 'bold' }}>Rate =</Typography>
                 <Box sx={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center' }}>
                   <Typography variant="body2" sx={{ px: 1, textAlign: 'center' }}>
-                    (Salary × 1.0765) + Bonus + Match + (Monthly Benefits × 12)
+                    (Salary × 1.0765) + Bonus + Match + (Monthly Benefits × 12) + (Monthly Business Expenses × 12)
                   </Typography>
                   <Box sx={{ width: '100%', height: '1px', bgcolor: 'white', my: 0.5 }} />
                   <Typography variant="body2" sx={{ px: 1 }}>
@@ -109,6 +116,7 @@ export default function Home() {
               <Box sx={{ mt: 2, pt: 1, borderTop: '1px solid #444', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 1 }}>
                 <Typography variant="caption" sx={{ opacity: 0.6 }}>1.0765 = Employer FICA Tax</Typography>
                 <Typography variant="caption" sx={{ opacity: 0.6 }}>Benefits = EE + ER Premiums</Typography>
+                <Typography variant="caption" sx={{ opacity: 0.6 }}>Business Expenses = Insurance + AI</Typography>
                 <Typography variant="caption" sx={{ opacity: 0.6 }}>2080 = Work Hours/Year</Typography>
               </Box>
               </Popover>
