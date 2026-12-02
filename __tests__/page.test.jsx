@@ -122,6 +122,40 @@ describe('Page', () => {
     expect(targetHourlyRate).toHaveTextContent('$58.67');
   })
 
+  it('checks business expenses default to 0 and leave calculator output unchanged', () => {
+    render(<Page />)
+
+    const annualBaseSalaryInput = screen.getByLabelText('Annual Base Salary');
+    const salary = '100000'
+    fireEvent.change(annualBaseSalaryInput, {target: { value: salary}});
+    expect(annualBaseSalaryInput).toHaveValue(salary);
+
+    expect(screen.getByLabelText('Monthly Business Insurance')).toHaveValue('0');
+    expect(screen.getByLabelText('Monthly AI Cost')).toHaveValue('0');
+
+    const targetHourlyRate = screen.getByLabelText('Target Hourly Rate');
+    expect(targetHourlyRate).toHaveTextContent('$51.75');
+  })
+
+  it.each([
+    ['Monthly Business Insurance', '150', '$52.62'],
+    ['Monthly AI Cost', '200', '$52.90'],
+  ])('checks calculator output for base salary and "%s" of %s', (label, monthlyCost, expectedRate) => {
+    render(<Page />)
+
+    const annualBaseSalaryInput = screen.getByLabelText('Annual Base Salary');
+    const salary = '100000'
+    fireEvent.change(annualBaseSalaryInput, {target: { value: salary}});
+    expect(annualBaseSalaryInput).toHaveValue(salary);
+
+    const monthlyCostInput = screen.getByLabelText(label);
+    fireEvent.change(monthlyCostInput, {target: { value: monthlyCost}});
+    expect(monthlyCostInput).toHaveValue(monthlyCost);
+
+    const targetHourlyRate = screen.getByLabelText('Target Hourly Rate');
+    expect(targetHourlyRate).toHaveTextContent(expectedRate);
+  })
+
   it('should always have two decimals for hourly rate', () => {
     render(<Page />)
 
