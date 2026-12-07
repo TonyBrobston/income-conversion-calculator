@@ -44,6 +44,14 @@ const isTrackedByGlob = (glob: string): boolean => {
   return trackedFiles.trim().length > 0;
 };
 
+const readUntrackedRestoreKeyLockfileGlobs = (workflow: string): string[] =>
+  readRestoreKeys(workflow)
+    .flatMap(readLockfileGlobs)
+    .filter((glob) => !isTrackedByGlob(glob));
+
+const workflowWithRestoreKeys = (restoreKeys: string[]): string =>
+  ['      restore-keys: |', ...restoreKeys.map((restoreKey) => `        ${restoreKey}`)].join('\n');
+
 describe('deploy workflow build cache', () => {
   it('key hashes only lockfiles the repository tracks', () => {
     const lockfileGlobs = readLockfileGlobs(readBuildCacheKey(readWorkflow()));
@@ -55,11 +63,27 @@ describe('deploy workflow build cache', () => {
   });
 
   it('restore keys hash only lockfiles the repository tracks', () => {
-    const lockfileGlobs = readRestoreKeys(readWorkflow()).flatMap(readLockfileGlobs);
+    const workflow = readWorkflow();
 
-    const untrackedGlobs = lockfileGlobs.filter((glob) => !isTrackedByGlob(glob));
+    expect(readRestoreKeys(workflow)).not.toHaveLength(0);
+    expect(readUntrackedRestoreKeyLockfileGlobs(workflow)).toEqual([]);
+  });
 
-    expect(lockfileGlobs).not.toHaveLength(0);
-    expect(untrackedGlobs).toEqual([]);
+  it('restore keys accept a fallback key that hashes no files', () => {
+    const workflow = workflowWithRestoreKeys([
+      "${{ runner.os }}-nextjs-${{ hashFiles('**/pnpm-lock.yaml') }}-",
+      '${{ runner.os }}-nextjs-',
+    ]);
+
+    expect(readUntrackedRestoreKeyLockfileGlobs(workflow)).toEqual([]);
+  });
+
+  it('restore keys report a lockfile glob the repository does not track', () => {
+    const workflow = workflowWithRestoreKeys([
+      "${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json') }}-",
+      '${{ runner.os }}-nextjs-',
+    ]);
+
+    expect(readUntrackedRestoreKeyLockfileGlobs(workflow)).toEqual(['**/package-lock.json']);
   });
 });
