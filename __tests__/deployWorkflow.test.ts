@@ -4,13 +4,28 @@ import path from 'node:path';
 
 const repositoryRoot = path.join(__dirname, '..');
 
-const readBuildCacheKey = (): string => {
-  const workflow = readFileSync(path.join(repositoryRoot, '.github/workflows/deploy.yml'), 'utf8');
+const blockScalarIndicator = /^[|>][+-]?$/;
+
+const readWorkflow = (): string =>
+  readFileSync(path.join(repositoryRoot, '.github/workflows/deploy.yml'), 'utf8');
+
+const readBuildCacheKey = (workflow: string): string => {
   const keyLine = workflow.match(/^\s*key:\s*(.+)$/m);
   if (!keyLine) {
     throw new Error('deploy.yml has no cache key');
   }
   return keyLine[1];
+};
+
+const readRestoreKeys = (workflow: string): string[] => {
+  const restoreKeysSection = workflow.match(/^([ \t]*)restore-keys:(.*)\n((?:\1[ \t]+.*(?:\n|$))*)/m);
+  if (!restoreKeysSection) {
+    throw new Error('deploy.yml has no cache restore-keys');
+  }
+  const [, , inlineValue, indentedLines] = restoreKeysSection;
+  return [inlineValue, ...indentedLines.split('\n')]
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !blockScalarIndicator.test(line));
 };
 
 const readLockfileGlobs = (cacheKey: string): string[] => {
@@ -29,9 +44,18 @@ const isTrackedByGlob = (glob: string): boolean => {
   return trackedFiles.trim().length > 0;
 };
 
-describe('deploy workflow build cache key', () => {
-  it('hashes only lockfiles the repository tracks', () => {
-    const lockfileGlobs = readLockfileGlobs(readBuildCacheKey());
+describe('deploy workflow build cache', () => {
+  it('key hashes only lockfiles the repository tracks', () => {
+    const lockfileGlobs = readLockfileGlobs(readBuildCacheKey(readWorkflow()));
+
+    const untrackedGlobs = lockfileGlobs.filter((glob) => !isTrackedByGlob(glob));
+
+    expect(lockfileGlobs).not.toHaveLength(0);
+    expect(untrackedGlobs).toEqual([]);
+  });
+
+  it('restore keys hash only lockfiles the repository tracks', () => {
+    const lockfileGlobs = readRestoreKeys(readWorkflow()).flatMap(readLockfileGlobs);
 
     const untrackedGlobs = lockfileGlobs.filter((glob) => !isTrackedByGlob(glob));
 
