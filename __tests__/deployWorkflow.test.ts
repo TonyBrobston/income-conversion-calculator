@@ -36,6 +36,8 @@ const readLockfileGlobs = (cacheKey: string): string[] => {
   return [...lockfileHash[1].matchAll(/'([^']+)'/g)].map((quoted) => quoted[1]);
 };
 
+const hasHashFiles = (cacheKey: string): boolean => cacheKey.includes('hashFiles(');
+
 const isTrackedByGlob = (glob: string): boolean => {
   const trackedFiles = execFileSync('git', ['ls-files', '--', `:(glob)${glob}`], {
     cwd: repositoryRoot,
@@ -46,6 +48,7 @@ const isTrackedByGlob = (glob: string): boolean => {
 
 const readUntrackedRestoreKeyLockfileGlobs = (workflow: string): string[] =>
   readRestoreKeys(workflow)
+    .filter(hasHashFiles)
     .flatMap(readLockfileGlobs)
     .filter((glob) => !isTrackedByGlob(glob));
 
